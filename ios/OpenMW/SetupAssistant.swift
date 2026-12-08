@@ -1,6 +1,7 @@
 // The setup assistant: the part of OpenMW's installation wizard (apps/wizard) iOS needs, shown before the engine
-// starts (apps/openmw/ios/firstlaunch.cpp). It copies the game data from a picked folder or checks what the user copied
-// into the app's documents, asks for the language and runs the engine's ini import.
+// starts (apps/openmw/ios/firstlaunch.cpp). It copies the game data from a picked folder, downloads it from Steam
+// (Steam.swift) or checks what the user copied into the app's documents, asks for the language and runs the engine's
+// ini import.
 
 import Combine
 import SwiftUI
@@ -73,6 +74,8 @@ final class Setup {
     var progress: CopyProgress?
     private let importer: (String) -> String?
     @ObservationIgnored private var copyTask: Task<Void, any Error>?
+    /// the Steam page's session and download, kept while the assistant runs
+    @ObservationIgnored private(set) lazy var steam = SteamDownload(documents: documents, language: language)
     @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
     init(documents: URL, language: Language, configured: Bool, importer: @escaping (String) -> String?) {
@@ -276,7 +279,7 @@ struct GameDataCopy {
 }
 
 enum Page: Hashable {
-    case gameData, ready
+    case gameData, steam, ready
 }
 
 struct SetupAssistant: View {
@@ -288,7 +291,9 @@ struct SetupAssistant: View {
             WelcomePage(setup: setup) { path.append(.gameData) }
                 .navigationDestination(for: Page.self) { page in
                     switch page {
-                    case .gameData: GameDataPage(setup: setup) { path.append(.ready) }
+                    case .gameData:
+                        GameDataPage(setup: setup, steam: { path.append(.steam) }) { path.append(.ready) }
+                    case .steam: SteamPage(setup: setup) { path.removeLast() }
                     case .ready: ReadyPage(setup: setup)
                     }
                 }
@@ -305,7 +310,8 @@ struct WelcomePage: View {
             Text("Welcome").font(.largeTitle.bold())
             Text(
                 "OpenMW plays Morrowind with the game files of its PC version (GOG, Steam or CD): the contents of the "
-                    + "Data Files folder and Morrowind.ini."
+                    + "Data Files folder and Morrowind.ini. Copy them from Files, or download them from your Steam "
+                    + "library."
             )
             .multilineTextAlignment(.center)
             .frame(maxWidth: 480)
@@ -322,6 +328,7 @@ struct WelcomePage: View {
 
 struct GameDataPage: View {
     let setup: Setup
+    let steam: () -> Void
     let next: () -> Void
     @State private var hasIni = false
     @State private var installed: Set<Component> = []
@@ -341,6 +348,7 @@ struct GameDataPage: View {
                 }
                 Group {
                     Button("Copy from Files…") { pick(ini: false) }
+                    Button("Download from Steam…", action: steam)
                     if !hasIni {
                         Button("Choose Morrowind.ini…") { pick(ini: true) }
                     }
@@ -354,9 +362,9 @@ struct GameDataPage: View {
                 Text(
                     "Copy from Files… copies the game data from the Morrowind folder of your PC installation (Data "
                         + "Files and Morrowind.ini) or from its Data Files folder: \(setup.deviceFolder), iCloud Drive, a "
-                        + "USB drive or a network share. Or copy the contents of Data Files into the Data folder and "
-                        + "Morrowind.ini into Config yourself: Files app > \(setup.deviceFolder) > \(setup.appName), or "
-                        + "the Finder on a Mac."
+                        + "USB drive or a network share. Download from Steam… downloads it from your Steam library. "
+                        + "Or copy the contents of Data Files into the Data folder and Morrowind.ini into Config "
+                        + "yourself: Files app > \(setup.deviceFolder) > \(setup.appName), or the Finder on a Mac."
                 )
             }
             if let progress = setup.progress {

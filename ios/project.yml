@@ -58,6 +58,11 @@ targets:
       # touch controls (OpenMW/TouchControls.swift)
       - framework: ../ios-deps/artifacts/MeloController.xcframework
         embed: false
+      # Steam client of the setup assistant's Steam download (OpenMW/Steam.swift)
+      - framework: ../ios-deps/artifacts/ContentKit.xcframework
+        embed: false
+      - framework: ../ios-deps/artifacts/SteamClientKit.xcframework
+        embed: false
       - sdk: AudioToolbox.framework
       - sdk: AVFoundation.framework
       - sdk: CoreAudio.framework

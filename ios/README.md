@@ -73,6 +73,14 @@ can also be built on their own with `./build-ios.sh deps build all`. The depende
    `Data Files` into `Data` and `Morrowind.ini` into `Config` (Choose Morrowind.ini… if the folder has none). A copy
    that was cancelled or interrupted continues where it stopped when you copy the folder again; files only in `Data`
    (mods) stay.
+   Or tap Download from Steam… and sign in with the Steam account that owns Morrowind: account name and password
+   (then the Steam Guard code or the approval in the Steam app), or Show QR Code and scan it with the Steam app.
+   Choose English, German or French and tap Download: the assistant downloads Steam's `Data Files` into `Data` and
+   `Morrowind.ini` into `Config` (about 1.1 GB; German and French come on top of the base files). It continues for a
+   while when you leave the app (on iOS 26 and later as a system task with its progress); stopped or interrupted,
+   Resume Download continues where it stopped. The password goes only to Steam; the app keeps Steam's sign-in token
+   in the keychain until you tap Sign Out, and logs to `Logs/steam.log` without account names or tokens. The Steam
+   client is [Playport](https://github.com/playportdev/playport) (GPLv3 or later).
    Or copy them yourself: the contents of `Data Files` into `Data` (keep the folder structure: `Morrowind.esm`,
    `Morrowind.bsa`, `Meshes/`, `Textures/`, ...) and `Morrowind.ini` into `Config` or, along with the game files,
    into `Data` (the app moves it to `Config`); Check Again after a copy from the Finder.
@@ -131,8 +139,8 @@ folder out of git, e.g. with a `/Data/` line in `.git/info/exclude`.
 ## Binary releases
 
 An IPA you pass on to others must come with its source code (GPLv3). FFmpeg, OpenAL Soft and parts of OpenSceneGraph
-are licensed under the LGPL and Melo-Controller under the GPLv3; their source is not in this repository, so the
-release must also say where it is.
+are licensed under the LGPL, Melo-Controller under the GPLv3 and Playport under the GPLv3 or later; their source is
+not in this repository, so the release must also say where it is.
 
 1. Commit and tag the state you release and build it from a checkout without local changes (`git status --short`
    prints nothing), so the revision in the main menu is the tagged commit:
@@ -146,9 +154,10 @@ release must also say where it is.
    contains your provisioning profile (team, certificate name, registered device IDs) and installs only on those
    devices. Your `BUNDLE_ID` and `APP_NAME` stay in the IPA's Info.plist.
 2. Publish the IPA, name the tag as the release's source and link the source archives of FFmpeg, OpenAL Soft,
-   OpenSceneGraph and Melo-Controller: their pinned download URLs are in `ios-deps/recipes/`, the archives the build
-   used in `ios-deps/source/`. Give each link the archive's SHA-256, so anyone can check it is the source the app was
-   built from. The build scripts fetch the other dependencies from the pinned URLs in `ios-deps/recipes/` as well.
+   OpenSceneGraph, Melo-Controller and Playport: their pinned download URLs are in `ios-deps/recipes/`, the archives
+   the build used in `ios-deps/source/`. Give each link the archive's SHA-256, so anyone can check it is the source
+   the app was built from. The build scripts fetch the other dependencies from the pinned URLs in `ios-deps/recipes/`
+   as well.
 
 With the source and these scripts, anyone can rebuild the app with modified versions of these libraries; installing
 it needs their own signing. The app carries the license notices of OpenMW and its libraries in its `licenses` folder.
@@ -158,7 +167,8 @@ The App Store and TestFlight are not covered here: Apple's terms are widely cons
 
 - `build-ios.sh`: entry point for all commands.
 - `ios/`: the app host (`project.yml` for xcodegen, `OpenMW/` with Info.plist, entitlements, icon, the setup assistant
-  (`SetupAssistant.swift`) and its Settings switch, `licenses/` with the index of the app's license notices),
+  (`SetupAssistant.swift`, its Steam download in `Steam.swift` and `SteamPage.swift`) and its Settings switch,
+  `licenses/` with the index of the app's license notices),
   `build.sh` (app build, install, run, IPA) and `perf.sh` (profiling on a device).
 - `ios-deps/`: `build-deps.sh` builds the dependencies as xcframeworks from the recipes in `recipes/` and the patches
   in `patches/`.
