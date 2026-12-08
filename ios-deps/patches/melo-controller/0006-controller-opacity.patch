@@ -1,0 +1,196 @@
+Controller opacity
+
+The controls are drawn at fixed transparencies (button icons 80 %,
+backgrounds 40 %, the stick knob 50 %), which can hide too much of a
+game behind them.
+
+New preference On-ScreenControllerOpacity (0.1...1, default 1), set by an
+"Opacity" slider in the layout editor's "Whole Controller" card under
+Controller Size, like On-ScreenControllerScale. It scales the
+transparency of what is drawn: button icons and backgrounds, the stick
+knob, its backing circle, ring and shadow. The touch views keep their
+alpha, so faded controls take touches and roll between buttons as before.
+In the editor the buttons show the chosen opacity (hidden ones 35 % of
+it). EditorSliderRow gets an optional value label (default "1.0×").
+Default 1: unchanged.
+
+Upstream: not submitted.
+
+diff -ru a/Sources/Melo-Controller/Buttons/ButtonView.swift b/Sources/Melo-Controller/Buttons/ButtonView.swift
+--- a/Sources/Melo-Controller/Buttons/ButtonView.swift	2026-12-07 21:11:09
++++ b/Sources/Melo-Controller/Buttons/ButtonView.swift	2026-12-07 21:11:46
+@@ -19,6 +19,8 @@
+     @AppStorage("onscreenhandheld") var onscreenjoy: Bool = false
+     @AppStorage("buttonSlide") private var buttonSlide = true
+     @AppStorage("On-ScreenControllerScale") var controllerScale: Double = 1.0
++    /// the whole controller's opacity (layout editor), applied to what is drawn: the touch views stay active
++    @AppStorage("On-ScreenControllerOpacity") var controllerOpacity: Double = 1.0
+     @Environment(\.presentationMode) var presentationMode
+     
+     @State private var isPressed = false
+@@ -50,7 +52,7 @@
+                     .scaledToFit()
+                     .frame(width: size.width, height: size.height)
+                     .foregroundStyle(.white)
+-                    .opacity(isPressed ? 0.6 : 0.8)
++                    .opacity((isPressed ? 0.6 : 0.8) * controllerOpacity)
+                     .allowsHitTesting(false)
+             }
+             .frame(width: size.width, height: size.height)
+@@ -88,20 +90,20 @@
+         Group {
+             if !button.isTrigger && button != .leftStick && button != .rightStick {
+                 Circle()
+-                    .fill(Color.gray.opacity(0.4))
++                    .fill(Color.gray.opacity(0.4 * controllerOpacity))
+                     .frame(width: size.width * 1.25, height: size.height * 1.25)
+             } else if button == .leftStick || button == .rightStick {
+                 Image(systemName: buttonConfig.iconName)
+                     .resizable()
+                     .scaledToFit()
+                     .frame(width: size.width * 1.25, height: size.height * 1.25)
+-                    .foregroundColor(Color.gray.opacity(0.4))
++                    .foregroundColor(Color.gray.opacity(0.4 * controllerOpacity))
+             } else if button.isTrigger {
+                 Image(systemName: convertTriggerIconToButton(buttonConfig.iconName))
+                     .resizable()
+                     .scaledToFit()
+                     .frame(width: size.width * 1.25, height: size.height * 1.25)
+-                    .foregroundColor(Color.gray.opacity(0.4))
++                    .foregroundColor(Color.gray.opacity(0.4 * controllerOpacity))
+             }
+         }
+     }
+diff -ru a/Sources/Melo-Controller/Joystick/Joystick.swift b/Sources/Melo-Controller/Joystick/Joystick.swift
+--- a/Sources/Melo-Controller/Joystick/Joystick.swift	2026-12-07 21:11:09
++++ b/Sources/Melo-Controller/Joystick/Joystick.swift	2026-12-07 21:11:46
+@@ -15,6 +15,10 @@
+     var background: Bool = false {
+         didSet { if activeTouch == nil { backgroundView.alpha = background ? 1 : 0 } }
+     }
++    /// scales the drawn parts' transparency (1 = as designed)
++    var opacity: CGFloat = 1 {
++        didSet { applyColors() }
++    }
+     var sensitivity: CGFloat = 1.2
+         
+     var deadZone: CGFloat = 0.08
+@@ -64,20 +68,23 @@
+         addSubview(joystickBackgroundView)
+         addSubview(joystickView)
+         
+-        backgroundView.backgroundColor = UIColor.gray.withAlphaComponent(0.4)
++        applyColors()
+         backgroundView.alpha = background ? 1 : 0
+         
+-        joystickBackgroundView.backgroundColor = UIColor.gray.withAlphaComponent(0.3)
+-        joystickView.backgroundColor = UIColor.white.withAlphaComponent(0.5)
+-        
+         joystickView.layer.shadowColor = UIColor.black.cgColor
+-        joystickView.layer.shadowOpacity = 0.18
+         joystickView.layer.shadowOffset  = CGSize(width: 0, height: 2)
+         joystickView.layer.shadowRadius  = 4
+ 
+         isMultipleTouchEnabled = true
+ 
+         edgeImpact.prepare()
++    }
++    
++    private func applyColors() {
++        backgroundView.backgroundColor = UIColor.gray.withAlphaComponent(0.4 * opacity)
++        joystickBackgroundView.backgroundColor = UIColor.gray.withAlphaComponent(0.3 * opacity)
++        joystickView.backgroundColor = UIColor.white.withAlphaComponent(0.5 * opacity)
++        joystickView.layer.shadowOpacity = Float(0.18 * opacity)
+     }
+     
+     override func layoutSubviews() {
+diff -ru a/Sources/Melo-Controller/Joystick/JoystickView.swift b/Sources/Melo-Controller/Joystick/JoystickView.swift
+--- a/Sources/Melo-Controller/Joystick/JoystickView.swift	2026-12-07 21:11:09
++++ b/Sources/Melo-Controller/Joystick/JoystickView.swift	2026-12-07 21:11:46
+@@ -18,6 +18,7 @@
+     @Binding var selectedButton: String?
+     @GestureState private var dragOffset = CGSize.zero
+     @AppStorage("On-ScreenControllerScale") var controllerScale: Double = 1.0
++    @AppStorage("On-ScreenControllerOpacity") var controllerOpacity: Double = 1.0
+     
+     private var editorPlaceholder: some View {
+         ZStack {
+@@ -73,7 +74,9 @@
+                         }
+                 )
+         } else {
+-            JoystickViewRepresentable(controller: controller, right: iscool, showBackground: $showBackground)
++            JoystickViewRepresentable(
++                controller: controller, right: iscool, showBackground: $showBackground,
++                opacity: CGFloat(controllerOpacity))
+                 .frame(width: 160, height: 160)
+                 .scaleEffect((layout.joysticks[id]?.scale ?? 1.0) * controllerScale)
+                 .offset(layout.joysticks[id]?.offset ?? .zero)
+diff -ru a/Sources/Melo-Controller/Joystick/JoystickViewRepresentable.swift b/Sources/Melo-Controller/Joystick/JoystickViewRepresentable.swift
+--- a/Sources/Melo-Controller/Joystick/JoystickViewRepresentable.swift	2026-12-07 21:11:09
++++ b/Sources/Melo-Controller/Joystick/JoystickViewRepresentable.swift	2026-12-07 21:11:46
+@@ -12,9 +12,11 @@
+     var right: Bool
+     @Binding var showBackground: Bool
+     var controller: any Controller
++    var opacity: CGFloat
+     
+-    init(controller: any Controller, right: Bool, showBackground: Binding<Bool>) {
++    init(controller: any Controller, right: Bool, showBackground: Binding<Bool>, opacity: CGFloat = 1) {
+         self.right = right
++        self.opacity = opacity
+         self._showBackground = showBackground
+         self.controller = controller
+     }
+@@ -34,6 +36,7 @@
+         let right = right
+         let showBackground = _showBackground
+         view.right = right
++        view.opacity = opacity
+         
+         view.onPositionChanged = { newPosition in
+             controller.joystickMoved(position: newPosition, right: right)
+diff -ru a/Sources/Melo-Controller/Layout/LayoutEditorView.swift b/Sources/Melo-Controller/Layout/LayoutEditorView.swift
+--- a/Sources/Melo-Controller/Layout/LayoutEditorView.swift	2026-12-07 21:11:09
++++ b/Sources/Melo-Controller/Layout/LayoutEditorView.swift	2026-12-07 21:11:46
+@@ -23,6 +23,7 @@
+ 
+ struct LayoutEditorView: View {
+     @AppStorage("On-ScreenControllerScale") private var controllerScale: Double = 1.0
++    @AppStorage("On-ScreenControllerOpacity") private var controllerOpacity: Double = 1.0
+     @AppStorage("buttonSlide") private var buttonSlide = true
+     @StateObject var joystickDpad = JoystickDPadUIHandler()
+     
+@@ -185,6 +186,15 @@
+                 value: Binding(get: { CGFloat(controllerScale) }, set: { controllerScale = Double($0) })
+             )
+             
++            // ponytail: at least 10 %, no invisible controls that still take touches; the touch views keep
++            // their alpha, so 0 % only needs the editor to keep drawing them
++            EditorSliderRow(
++                title: "Opacity",
++                value: Binding(get: { CGFloat(controllerOpacity) }, set: { controllerOpacity = Double($0) }),
++                range: 0.1...1.0,
++                label: { "\(Int(($0 * 100).rounded()))%" }
++            )
++            
+             EditorToggleRow(
+                 title: "Roll Between Buttons",
+                 subtitle: "Slide a finger straight from one button to the next.",
+@@ -405,6 +415,7 @@
+     @Binding var value: CGFloat
+     var range: ClosedRange<CGFloat> = 0.5...2.0
+     var step: CGFloat = 0.1
++    var label: (CGFloat) -> String = { String(format: "%.1f×", $0) }
+     
+     private func nudge(_ amount: CGFloat) {
+         let next = (value + amount).rounded(toNearest: step)
+@@ -419,7 +430,7 @@
+                     .font(.caption.weight(.medium))
+                     .foregroundColor(.secondary)
+                 Spacer()
+-                Text(String(format: "%.1f×", value))
++                Text(label(value))
+                     .font(.caption.weight(.semibold).monospacedDigit())
+                     .foregroundColor(.secondary)
+             }
