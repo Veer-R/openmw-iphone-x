@@ -85,8 +85,8 @@ can also be built on their own with `./build-ios.sh deps build all`. The depende
    `Morrowind.bsa`, `Meshes/`, `Textures/`, ...) and `Morrowind.ini` into `Config` or, along with the game files,
    into `Data` (the app moves it to `Config`); Check Again after a copy from the Finder.
 3. Once the Game Data page shows Morrowind.ini and Morrowind, Tribunal and Bloodmoon as found, choose the language of
-   your game and tap Import: the assistant imports `Morrowind.ini` (content files, archives, game settings) into
-   `Config/openmw.cfg`, and Play starts the game.
+   your game and tap Play: the assistant imports `Morrowind.ini` (content files, archives, game settings) into
+   `Config/openmw.cfg` and starts the game. Game files the ini names that are not in `Data` are listed first.
 
 Settings > Apps > OpenMW > "Set Up Game Data at Next Launch" opens the assistant again, e.g. to change the language
 or to import the ini again: the import updates `Config/openmw.cfg` like OpenMW's wizard (your own `data=` lines stay,

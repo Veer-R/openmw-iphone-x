@@ -394,6 +394,17 @@ struct GameDataPage: View {
             } footer: {
                 Text("The language of your copy of Morrowind.")
             }
+            // as soon as the required files are there, whichever way they came
+            Section {
+                Button("Play", action: play)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity)
+                    .disabled(!hasIni || !installed.contains(.morrowind) || setup.progress != nil)
+                    .listRowBackground(Color.clear)
+            } footer: {
+                Text("Imports Morrowind.ini in the language above and starts the game.")
+            }
             if let error {
                 Section("Import Failed") {
                     Text(error)
@@ -403,12 +414,6 @@ struct GameDataPage: View {
         }
         .navigationTitle("Game Data")
         .navigationBarBackButtonHidden(setup.progress != nil)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Import", action: importGameData)
-                    .disabled(!hasIni || !installed.contains(.morrowind) || setup.progress != nil)
-            }
-        }
         .fileImporter(
             isPresented: $picking, allowedContentTypes: pickingIni ? [UTType(filenameExtension: "ini") ?? .data] : [.folder]
         ) { result in
@@ -454,11 +459,15 @@ struct GameDataPage: View {
         }
     }
 
-    private func importGameData() {
+    private func play() {
         error = setup.importGameData()
         missing = setup.missingFiles()
         check()
-        if error == nil {
+        guard error == nil else { return }
+        // game files of the ini that are not there: the Ready page lists them first
+        if missing.isEmpty {
+            setup.finished = true
+        } else {
             next()
         }
     }
@@ -468,22 +477,16 @@ struct ReadyPage: View {
     let setup: Setup
 
     var body: some View {
-        let skipped = setup.missingFiles()
         VStack(spacing: 24) {
             Text("Ready").font(.largeTitle.bold())
-            if skipped.isEmpty {
-                Text("The game data is set up.")
-            } else {
-                Text("The game data is set up. These game files of Morrowind.ini were not found and are left out:")
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 480)
-                ForEach(skipped, id: \.self) { Text($0).monospaced() }
-            }
+            Text("The game data is set up. These game files of Morrowind.ini were not found and are left out:")
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 480)
+            ForEach(setup.missingFiles(), id: \.self) { Text($0).monospaced() }
             Button("Play") { setup.finished = true }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
         }
         .padding()
-        .navigationBarBackButtonHidden()
     }
 }
