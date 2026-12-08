@@ -127,6 +127,37 @@ namespace
         Log(Debug::Info) << "Imported " << iniFile << " to " << cfgFile << " (" << encoding << ")";
     }
 
+    // A base game file openmw.cfg names (the wizard's components) in none of its data dirs: the assistant can bring
+    // it back (Data renamed or deleted, a copy cut short). A mod's missing file keeps the engine's error + missing.log
+    bool isBaseGameFileMissing(const std::filesystem::path& configDir, const MwIniImporter::multistrmap& cfg)
+    {
+        constexpr std::string_view baseGameFiles[]
+            = { "Morrowind.esm", "Morrowind.bsa", "Tribunal.esm", "Tribunal.bsa", "Bloodmoon.esm", "Bloodmoon.bsa" };
+        Files::PathContainer dirs{ getDataDir(configDir) };
+        if (const auto data = cfg.find("data"); data != cfg.end())
+            for (std::string dir : data->second)
+            {
+                if (dir.size() >= 2 && dir.front() == '"' && dir.back() == '"')
+                    dir = dir.substr(1, dir.size() - 2);
+                dirs.push_back(configDir / Files::pathFromUnicodeString(dir));
+            }
+        // Collections throws for a folder that is not there
+        std::error_code ec;
+        std::erase_if(dirs, [&](const std::filesystem::path& dir) { return !std::filesystem::is_directory(dir, ec); });
+        const Files::Collections collections(dirs);
+        for (const char* key : { "content", "fallback-archive" })
+            if (const auto files = cfg.find(key); files != cfg.end())
+                for (const std::string& file : files->second)
+                    if (std::ranges::any_of(baseGameFiles,
+                            [&](std::string_view name) { return Misc::StringUtils::ciEqual(file, name); })
+                        && !collections.doesExist(file))
+                    {
+                        Log(Debug::Info) << file << " is missing: setup assistant";
+                        return true;
+                    }
+        return false;
+    }
+
     // the setup assistant's import; no exception may unwind through its Swift frames
     const char* importForSetupAssistant(void* context, const char* encoding)
     {
@@ -167,7 +198,10 @@ bool OMW::ensureUserConfig(const std::filesystem::path& configDir)
     const bool requested = CFPreferencesGetAppBooleanValue(setupKey, kCFPreferencesCurrentApplication, nullptr);
     const std::filesystem::path cfgFile = configDir / "openmw.cfg";
     const bool configured = std::filesystem::exists(cfgFile);
-    if (configured && !requested)
+    MwIniImporter::multistrmap cfg;
+    if (configured)
+        cfg = MwIniImporter::loadCfgFile(cfgFile);
+    if (configured && !requested && !isBaseGameFileMissing(configDir, cfg))
         return true;
     if (requested)
     {
@@ -181,9 +215,8 @@ bool OMW::ensureUserConfig(const std::filesystem::path& configDir)
 
     // the last import's language
     std::string encoding = "win1252";
-    if (configured)
-        if (const auto cfg = MwIniImporter::loadCfgFile(cfgFile); cfg.contains("encoding") && !cfg.at("encoding").empty())
-            encoding = cfg.at("encoding").back();
+    if (cfg.contains("encoding") && !cfg.at("encoding").empty())
+        encoding = cfg.at("encoding").back();
 
     std::filesystem::path context = configDir;
     if (OMWRunSetupAssistant(Files::pathToUnicodeString(configDir.parent_path()).c_str(), encoding.c_str(), configured,

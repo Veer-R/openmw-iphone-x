@@ -92,8 +92,9 @@ Settings > Apps > OpenMW > "Set Up Game Data at Next Launch" opens the assistant
 or to import the ini again: the import updates `Config/openmw.cfg` like OpenMW's wizard (your own `data=` lines stay,
 the content files are those of the ini).
 
-If game files are missing at launch, `missing.log` in the app's documents lists where each one is expected, e.g.
-`./Data/Morrowind.bsa`. It is removed again at the next launch.
+If a Morrowind, Tribunal or Bloodmoon file that `Config/openmw.cfg` names is missing at launch (e.g. `Data` was
+renamed), the setup assistant opens again. Other missing game files (mods) are listed in `missing.log` in the app's
+documents, with where each one is expected, e.g. `./Data/MyMod.esp`; it is removed again at the next launch.
 
 Settings > Apps > OpenMW > "Log contents of Datafiles to file" writes a list of everything in the app's documents
 (`./Data/Morrowind.esm` and the size in bytes, sorted) to `Datafiles-<date>.log` there, the next time the app starts

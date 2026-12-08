@@ -9,7 +9,8 @@
 
 namespace OMW
 {
-    /// iOS has no launcher: without <configDir>/openmw.cfg, or when the Settings app asks for it, the setup assistant
+    /// iOS has no launcher: without <configDir>/openmw.cfg, when a base game file it names (Morrowind, Tribunal,
+    /// Bloodmoon .esm/.bsa) is missing, or when the Settings app asks for it, the setup assistant
     /// (ios/OpenMW/SetupAssistant.swift, the wizard's part) checks the game data in <configDir>/../Data, asks for the
     /// language and imports <configDir>/Morrowind.ini (an ini only in Data is moved first) with OpenMW's ini importer.
     /// Removes the missing.log of the last launch; the game files an import misses go into a new one.
