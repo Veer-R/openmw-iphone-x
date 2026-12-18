@@ -69,11 +69,11 @@ read_config() {
 
 version() {
     local part v=()
-    for part in MAJOR MINOR RELEASE; do
+    for part in MAJOR MINOR; do
         v+=("$(sed -n "s/^set(OPENMW_VERSION_$part \([0-9]*\))$/\1/p" "$REPO/CMakeLists.txt")")
     done
-    [ -n "${v[0]}" ] && [ -n "${v[1]}" ] && [ -n "${v[2]}" ] || die "cannot read OpenMW version from CMakeLists.txt"
-    echo "${v[0]}.${v[1]}.${v[2]}"
+    [ -n "${v[0]}" ] && [ -n "${v[1]}" ] || die "cannot read OpenMW version from CMakeLists.txt"
+    echo "${v[0]}.${v[1]}.$BUILD_NUMBER"
 }
 
 # Once per invocation: increment ios/BUILD_NUMBER.
