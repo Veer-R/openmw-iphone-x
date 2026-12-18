@@ -58,11 +58,6 @@ targets:
       # touch controls (OpenMW/TouchControls.swift)
       - framework: ../ios-deps/artifacts/MeloController.xcframework
         embed: false
-      # Steam client of the setup assistant's Steam download (OpenMW/Steam.swift)
-      - framework: ../ios-deps/artifacts/ContentKit.xcframework
-        embed: false
-      - framework: ../ios-deps/artifacts/SteamClientKit.xcframework
-        embed: false
       - sdk: AudioToolbox.framework
       - sdk: AVFoundation.framework
       - sdk: CoreAudio.framework
@@ -108,6 +103,8 @@ targets:
           [ -d "$deps" ] || { echo "error: $deps missing (ios-deps/build-deps.sh build all)"; exit 1; }
           mkdir -p "$dest/OpenMW"
           rsync -a --delete --exclude /README.txt --exclude /OpenMW/ "$deps/" "$dest/"
+          # the Steam client's notice only with the Steam download (project-steam.yml)
+          [ "$STEAM_DOWNLOAD" = YES ] || rm -rf "$dest/playport"
           rsync -a "$SRCROOT/licenses/README.txt" "$dest/"
           rsync -a "$SRCROOT/../LICENSE" "$SRCROOT/../AUTHORS.md" "$dest/OpenMW/"
     settings:
@@ -117,6 +114,9 @@ targets:
         # the binary
         SWIFT_VERSION: "6.0"
         INFOPLIST_FILE: OpenMW/Info.plist
+        # "#if STEAM_DOWNLOAD" in Info.plist (project-steam.yml defines it); -traditional keeps "//" in its strings
+        INFOPLIST_PREPROCESS: YES
+        INFOPLIST_OTHER_PREPROCESSOR_FLAGS: -traditional
         GENERATE_INFOPLIST_FILE: NO
         # increased memory limit (automatic signing adds the capability to the App ID)
         CODE_SIGN_ENTITLEMENTS: OpenMW/OpenMW.entitlements

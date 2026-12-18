@@ -1,6 +1,6 @@
 // The setup assistant: the part of OpenMW's installation wizard (apps/wizard) iOS needs, shown before the engine
 // starts (apps/openmw/ios/firstlaunch.cpp). It copies the game data from a picked folder, downloads it from Steam
-// (Steam.swift) or checks what the user copied into the app's documents, asks for the language and runs the engine's
+// (Steam.swift; only in builds with STEAM_DOWNLOAD, ios/build.config) or checks what the user copied into the app's documents, asks for the language and runs the engine's
 // ini import.
 
 import Combine
@@ -74,8 +74,10 @@ final class Setup {
     var progress: CopyProgress?
     private let importer: (String) -> String?
     @ObservationIgnored private var copyTask: Task<Void, any Error>?
+    #if STEAM_DOWNLOAD
     /// the Steam page's session and download, kept while the assistant runs
     @ObservationIgnored private(set) lazy var steam = SteamDownload(documents: documents, language: language)
+    #endif
     @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
     init(documents: URL, language: Language, configured: Bool, importer: @escaping (String) -> String?) {
@@ -279,8 +281,20 @@ struct GameDataCopy {
 }
 
 enum Page: Hashable {
-    case gameData, steam, ready
+    case gameData, ready
+    #if STEAM_DOWNLOAD
+    case steam
+    #endif
 }
+
+// the Steam download's part of the assistant's texts
+#if STEAM_DOWNLOAD
+private let steamWelcome = ", or download them from your Steam library."
+private let steamFooter = "Download from Steam… downloads it from your Steam library. "
+#else
+private let steamWelcome = "."
+private let steamFooter = ""
+#endif
 
 struct SetupAssistant: View {
     let setup: Setup
@@ -291,9 +305,13 @@ struct SetupAssistant: View {
             WelcomePage(setup: setup) { path.append(.gameData) }
                 .navigationDestination(for: Page.self) { page in
                     switch page {
+                    #if STEAM_DOWNLOAD
                     case .gameData:
                         GameDataPage(setup: setup, steam: { path.append(.steam) }) { path.append(.ready) }
                     case .steam: SteamPage(setup: setup) { path.removeLast() }
+                    #else
+                    case .gameData: GameDataPage(setup: setup) { path.append(.ready) }
+                    #endif
                     case .ready: ReadyPage(setup: setup)
                     }
                 }
@@ -310,8 +328,7 @@ struct WelcomePage: View {
             Text("Welcome").font(.largeTitle.bold())
             Text(
                 "OpenMW plays Morrowind with the game files of its PC version (GOG, Steam or CD): the contents of the "
-                    + "Data Files folder and Morrowind.ini. Copy them from Files, or download them from your Steam "
-                    + "library."
+                    + "Data Files folder and Morrowind.ini. Copy them from Files" + steamWelcome
             )
             .multilineTextAlignment(.center)
             .frame(maxWidth: 480)
@@ -328,7 +345,9 @@ struct WelcomePage: View {
 
 struct GameDataPage: View {
     let setup: Setup
+    #if STEAM_DOWNLOAD
     let steam: () -> Void
+    #endif
     let next: () -> Void
     @State private var hasIni = false
     @State private var installed: Set<Component> = []
@@ -348,7 +367,9 @@ struct GameDataPage: View {
                 }
                 Group {
                     Button("Copy from Files…") { pick(ini: false) }
+                    #if STEAM_DOWNLOAD
                     Button("Download from Steam…", action: steam)
+                    #endif
                     if !hasIni {
                         Button("Choose Morrowind.ini…") { pick(ini: true) }
                     }
@@ -362,7 +383,7 @@ struct GameDataPage: View {
                 Text(
                     "Copy from Files… copies the game data from the Morrowind folder of your PC installation (Data "
                         + "Files and Morrowind.ini) or from its Data Files folder: \(setup.deviceFolder), iCloud Drive, a "
-                        + "USB drive or a network share. Download from Steam… downloads it from your Steam library. "
+                        + "USB drive or a network share. " + steamFooter
                         + "Or copy the contents of Data Files into the Data folder and Morrowind.ini into Config "
                         + "yourself: Files app > \(setup.deviceFolder) > \(setup.appName), or the Finder on a Mac."
                 )

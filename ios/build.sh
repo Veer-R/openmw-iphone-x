@@ -14,13 +14,15 @@ BUNDLE_ID=org.openmw.openmw
 TEAM_ID=
 APP_ICON=ios/OpenMW/AppIcon.png
 REPO_SERVER=
+STEAM_DOWNLOAD=
 
 usage() {
     cat <<EOF
 Usage: $SCRIPT <command> [args] [options]
 Target options: --simulator <name|UDID> | --device <name|UDID>  (default: $DEFAULT_SIMULATOR simulator)
 Configuration: --release (optimized, stripped, dSYM) for build, install, run, ipa, upload. default: debug
-Personal values (home-screen name, bundle ID, team, icon, repo server): ios/build.config, see ios/build.config.sample
+Personal values (home-screen name, bundle ID, team, icon, repo server) and the Steam download option:
+ios/build.config, see ios/build.config.sample
 
   build   [simulator|device|both]   build app (both: simulator + device of the configuration), increments build
                                     number once. default: simulator
@@ -55,10 +57,14 @@ read_config() {
         esac
         key=${line%%=*}
         case "$key" in
-            APP_NAME|BUNDLE_ID|TEAM_ID|APP_ICON|REPO_SERVER) [ -z "${line#*=}" ] || printf -v "$key" '%s' "${line#*=}" ;;
+            APP_NAME|BUNDLE_ID|TEAM_ID|APP_ICON|REPO_SERVER|STEAM_DOWNLOAD) [ -z "${line#*=}" ] || printf -v "$key" '%s' "${line#*=}" ;;
             *) die "ios/build.config: unknown key '$key'" ;;
         esac
     done < "$file"
+    case "$STEAM_DOWNLOAD" in
+        ''|yes|no) ;;
+        *) die "ios/build.config: STEAM_DOWNLOAD must be yes or no" ;;
+    esac
 }
 
 version() {
@@ -84,8 +90,9 @@ next_build_number() {
 ensure_deps() {  # <simulator|device>
     local slice=ios-arm64 name recipe missing=
     [ "$1" = simulator ] && slice=ios-arm64-simulator
-    # the xcframeworks the app links (ios/project.yml)
-    for name in $(sed -n 's|.*ios-deps/artifacts/\(.*\)\.xcframework$|\1|p' "$REPO/ios/project.yml"); do
+    # the xcframeworks the app links
+    for name in $(sed -n 's|.*ios-deps/artifacts/\(.*\)\.xcframework$|\1|p' "$REPO/ios/project.yml" \
+        $([ "$STEAM_DOWNLOAD" = yes ] && echo "$REPO/ios/project-steam.yml")); do
         [ -d "$REPO/ios-deps/artifacts/$name.xcframework/$slice" ] || missing=1
     done
     # the notices the app bundles (build-deps.sh stage_licenses)
@@ -95,8 +102,11 @@ ensure_deps() {  # <simulator|device>
     [ -z "$missing" ] || "$REPO/ios-deps/build-deps.sh" build all "$1"
 }
 
+# With STEAM_DOWNLOAD=yes from project-steam.yml: project.yml + the setup assistant's Steam download.
 generate_project() {
-    xcodegen generate --quiet --spec "$REPO/ios/project.yml" --project "$REPO/ios"
+    local spec=project.yml
+    [ "$STEAM_DOWNLOAD" = yes ] && spec=project-steam.yml
+    xcodegen generate --quiet --spec "$REPO/ios/$spec" --project "$REPO/ios"
 }
 
 # APP_ICON (1024x1024 PNG, relative to the repo or absolute) -> DerivedData/AppIcon.xcassets, the app's asset catalog
@@ -163,7 +173,8 @@ xcbuild() {
     build_openmw "$sdk"
     next_build_number
     generate_project
-    echo "==> build $sdk $CONFIG (version $(version), build $BUILD_NUMBER) as \"$APP_NAME\" ($BUNDLE_ID)"
+    echo "==> build $sdk $CONFIG (version $(version), build $BUILD_NUMBER) as \"$APP_NAME\" ($BUNDLE_ID)$(
+        [ "$STEAM_DOWNLOAD" = yes ] && echo " with the Steam download")"
     xcodebuild -project "$PROJECT" -scheme OpenMW -configuration "$CONFIG" -sdk "$sdk" \
         -derivedDataPath "$DERIVED" -allowProvisioningUpdates -quiet \
         MARKETING_VERSION="$(version)" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \

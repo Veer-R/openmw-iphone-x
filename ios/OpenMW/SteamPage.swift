@@ -2,6 +2,7 @@
 // the Steam app, the library check, the language, the download; back to the Game Data page once the game data is in
 // Data and Config.
 
+#if STEAM_DOWNLOAD
 import SwiftUI
 
 struct SteamPage: View {
@@ -189,3 +190,4 @@ struct SteamPage: View {
         code = ""
     }
 }
+#endif

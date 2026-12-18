@@ -6,6 +6,7 @@
 // keep what is done, the next Download resumes it), then renamed into Data and Config, merged like Copy from Files:
 // files of the same name replaced, other files in Data (mods) kept.
 
+#if STEAM_DOWNLOAD
 import BackgroundTasks
 import CoreImage.CIFilterBuiltins
 import SteamClientKit
@@ -663,3 +664,4 @@ final class SteamDownload {
         return UIImage(cgImage: cg)
     }
 }
+#endif

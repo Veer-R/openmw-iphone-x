@@ -36,10 +36,12 @@
 	<string>Bluetooth is used only to connect game controllers.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
+#if STEAM_DOWNLOAD
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).steam.*</string>
 	</array>
+#endif
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

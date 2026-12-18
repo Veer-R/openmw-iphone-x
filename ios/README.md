@@ -73,7 +73,8 @@ can also be built on their own with `./build-ios.sh deps build all`. The depende
    `Data Files` into `Data` and `Morrowind.ini` into `Config` (Choose Morrowind.ini… if the folder has none). A copy
    that was cancelled or interrupted continues where it stopped when you copy the folder again; files only in `Data`
    (mods) stay.
-   Or tap Download from Steam… and sign in with the Steam account that owns Morrowind: account name and password
+   In builds with the Steam download (`STEAM_DOWNLOAD=yes` in `ios/build.config`; off by default, and not for
+   builds distributed through Apple): tap Download from Steam… and sign in with the Steam account that owns Morrowind: account name and password
    (then the Steam Guard code or the approval in the Steam app), or Show QR Code and scan it with the Steam app.
    Choose English, German or French and tap Download: the assistant downloads Steam's `Data Files` into `Data` and
    `Morrowind.ini` into `Config` (about 1.1 GB; German and French come on top of the base files). It continues for a

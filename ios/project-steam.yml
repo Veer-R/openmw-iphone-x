@@ -1,0 +1,18 @@
+# The app with the setup assistant's Steam download: ios/build.sh generates the project from this file instead of
+# project.yml when ios/build.config has STEAM_DOWNLOAD=yes. Without it nothing of the Steam download is in the app.
+include:
+  - project.yml
+targets:
+  OpenMW:
+    dependencies:
+      # Steam client (OpenMW/Steam.swift)
+      - framework: ../ios-deps/artifacts/ContentKit.xcframework
+        embed: false
+      - framework: ../ios-deps/artifacts/SteamClientKit.xcframework
+        embed: false
+    settings:
+      base:
+        # read by the License notices script
+        STEAM_DOWNLOAD: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: ["$(inherited)", "STEAM_DOWNLOAD"]
+        INFOPLIST_PREPROCESSOR_DEFINITIONS: STEAM_DOWNLOAD
