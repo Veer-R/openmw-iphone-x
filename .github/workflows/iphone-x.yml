@@ -2,6 +2,12 @@ name: iPhone X IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner (Intel by default, Apple silicon runners are often out of capacity)
+        default: macos-26-intel
+        type: choice
+        options: [macos-26-intel, macos-26, xcode-27]
 
 permissions:
   contents: read
@@ -9,7 +15,7 @@ permissions:
 jobs:
   # the Swift code against iOS 16.3: fails within minutes, long before the full build gets there
   swift:
-    runs-on: xcode-27
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -22,8 +28,8 @@ jobs:
             ios/OpenMW/SetupAssistant.swift ios/OpenMW/TouchControls.swift
 
   ipa:
-    runs-on: xcode-27
-    timeout-minutes: 240
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
@@ -40,7 +46,7 @@ jobs:
           path: |
             ios-deps/artifacts
             ios-deps/build
-          key: deps-xcode27.1-${{ hashFiles('ios-deps/**') }}
+          key: deps-${{ inputs.runner }}-${{ hashFiles('ios-deps/**') }}
 
       - name: Build dependencies
         if: steps.deps.outputs.cache-hit != 'true'
