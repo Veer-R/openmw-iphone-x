@@ -1,0 +1,103 @@
+name: iPhone X IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # the Swift code against iOS 16.3: fails within minutes, long before the full build gets there
+  swift:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Touch controller library
+        run: ios-deps/build-deps.sh build melo-controller device
+      - name: Type-check the app's Swift code
+        run: |
+          xcrun -sdk iphoneos swiftc -typecheck -swift-version 6 -target arm64-apple-ios16.3 -module-name OpenMW \
+            -F ios-deps/build/melo-controller/device -parse-as-library \
+            ios/OpenMW/SetupAssistant.swift ios/OpenMW/TouchControls.swift
+
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host tools
+        run: |
+          brew install --quiet meson xcodegen pkgconf bison
+          xcodebuild -version; cmake --version | head -1; df -h . | tail -1
+          mkdir -p log
+
+      - name: Restore dependencies
+        id: deps
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ios-deps/artifacts
+            ios-deps/build
+          key: deps-xcode27.1-${{ hashFiles('ios-deps/**') }}
+
+      - name: Build dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          # all but playport, the Steam client this build leaves out
+          for dep in $(sed -n 's/^DEPS=(\(.*\))$/\1/p' ios-deps/build-deps.sh); do
+            [ "$dep" = playport ] && continue
+            echo "::group::$dep"
+            ios-deps/build-deps.sh build "$dep" device 2>&1 | tee "log/dep-$dep.log"
+            echo "::endgroup::"
+          done
+          find ios-deps/build -name '*.o' -delete
+          du -sh ios-deps/build ios-deps/artifacts
+
+      - name: Save dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ios-deps/artifacts
+            ios-deps/build
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+
+      - name: Build the app
+        run: |
+          set -o pipefail
+          ./build-ios.sh build device --release 2>&1 | tee log/app.log
+          ./build-ios.sh ipa --release --unsigned 2>&1 | tee -a log/app.log
+
+      - name: Check the IPA
+        run: |
+          set -o pipefail
+          mkdir check && cd check && unzip -q ../DerivedData/ipa/OpenMW-unsigned.ipa && cd Payload/OpenMW.app
+          {
+            echo '```'
+            ls -lh ../../../DerivedData/ipa/OpenMW-unsigned.ipa
+            echo "MinimumOSVersion: $(plutil -extract MinimumOSVersion raw Info.plist)"
+            vtool -show-build OpenMW
+            echo "--- weak or outside iOS's own libraries:"
+            otool -L OpenMW | tail -n +2 | grep -E "weak|@rpath|@executable" || echo none
+            ls . engine
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$(plutil -extract MinimumOSVersion raw Info.plist)" = 16.3 ]
+          vtool -show-build OpenMW | grep -q 'minos 16.3'
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: log
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenMW-iPhoneX-unsigned-ipa
+          path: DerivedData/ipa/OpenMW-unsigned.ipa
+          if-no-files-found: error

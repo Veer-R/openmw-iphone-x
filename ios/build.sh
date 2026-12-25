@@ -97,6 +97,8 @@ ensure_deps() {  # <simulator|device>
     done
     # the notices the app bundles (build-deps.sh stage_licenses)
     for recipe in "$REPO"/ios-deps/recipes/*.sh; do
+        # the Steam client, only with the Steam download
+        [ "$(basename "$recipe")" = playport.sh ] && [ "$STEAM_DOWNLOAD" != yes ] && continue
         [ -d "$REPO/ios-deps/artifacts/licenses/$(basename "$recipe" .sh)" ] || missing=1
     done
     [ -z "$missing" ] || "$REPO/ios-deps/build-deps.sh" build all "$1"
@@ -167,7 +169,9 @@ build_openmw() {  # <iphoneos|iphonesimulator>
 
 # xcodebuild <sdk> [extra args]
 xcbuild() {
-    local sdk=$1; shift
+    local sdk=$1 signing=(-allowProvisioningUpdates); shift
+    # without a team: an unsigned device build, for 'ipa --unsigned'
+    [ "$sdk" = iphoneos ] && [ -z "$TEAM_ID" ] && signing=(CODE_SIGNING_ALLOWED=NO)
     make_icon
     ensure_deps "$([ "$sdk" = iphoneos ] && echo device || echo simulator)"
     build_openmw "$sdk"
@@ -176,7 +180,7 @@ xcbuild() {
     echo "==> build $sdk $CONFIG (version $(version), build $BUILD_NUMBER) as \"$APP_NAME\" ($BUNDLE_ID)$(
         [ "$STEAM_DOWNLOAD" = yes ] && echo " with the Steam download")"
     xcodebuild -project "$PROJECT" -scheme OpenMW -configuration "$CONFIG" -sdk "$sdk" \
-        -derivedDataPath "$DERIVED" -allowProvisioningUpdates -quiet \
+        -derivedDataPath "$DERIVED" "${signing[@]}" -quiet \
         MARKETING_VERSION="$(version)" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
         OPENMW_BUILD_DIR="$DERIVED/openmw/$CONFIG-$sdk" \
         APP_DISPLAY_NAME="$APP_NAME" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" DEVELOPMENT_TEAM="$TEAM_ID" "$@"
@@ -320,7 +324,7 @@ make_ipa() {  # [--unsigned]
     rm -rf "$out/Payload" && mkdir -p "$out/Payload"
     cp -R "$(app_path device)" "$out/Payload/"
     if [ "${1:-}" = --unsigned ]; then
-        codesign --remove-signature "$out/Payload/OpenMW.app"
+        [ ! -d "$out/Payload/OpenMW.app/_CodeSignature" ] || codesign --remove-signature "$out/Payload/OpenMW.app"
         rm -rf "$out/Payload/OpenMW.app/_CodeSignature" "$out/Payload/OpenMW.app/embedded.mobileprovision"
     fi
     (cd "$out" && rm -f "$name" && zip -qry "$name" Payload && rm -rf Payload)

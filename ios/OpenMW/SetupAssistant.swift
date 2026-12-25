@@ -64,21 +64,22 @@ enum Component: String, CaseIterable, Identifiable {
     var id: Self { self }
 }
 
-@MainActor @Observable
-final class Setup {
+// ObservableObject, not @Observable: iOS 16
+@MainActor
+final class Setup: ObservableObject {
     let documents: URL
     let configured: Bool
-    var language: Language
-    var finished = false
+    @Published var language: Language
+    @Published var finished = false
     /// the copy from a picked folder while it runs
-    var progress: CopyProgress?
+    @Published var progress: CopyProgress?
     private let importer: (String) -> String?
-    @ObservationIgnored private var copyTask: Task<Void, any Error>?
+    private var copyTask: Task<Void, any Error>?
     #if STEAM_DOWNLOAD
     /// the Steam page's session and download, kept while the assistant runs
-    @ObservationIgnored private(set) lazy var steam = SteamDownload(documents: documents, language: language)
+    private(set) lazy var steam = SteamDownload(documents: documents, language: language)
     #endif
-    @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+    private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
     init(documents: URL, language: Language, configured: Bool, importer: @escaping (String) -> String?) {
         self.documents = documents
@@ -297,7 +298,7 @@ private let steamFooter = ""
 #endif
 
 struct SetupAssistant: View {
-    let setup: Setup
+    @ObservedObject var setup: Setup
     @State private var path: [Page] = []
 
     var body: some View {
@@ -320,7 +321,7 @@ struct SetupAssistant: View {
 }
 
 struct WelcomePage: View {
-    let setup: Setup
+    @ObservedObject var setup: Setup
     let next: () -> Void
 
     var body: some View {
@@ -344,7 +345,7 @@ struct WelcomePage: View {
 }
 
 struct GameDataPage: View {
-    let setup: Setup
+    @ObservedObject var setup: Setup
     #if STEAM_DOWNLOAD
     let steam: () -> Void
     #endif
@@ -358,7 +359,6 @@ struct GameDataPage: View {
     @State private var missing: [String] = []
 
     var body: some View {
-        @Bindable var setup = setup
         Form {
             Section {
                 row("Morrowind.ini", found: hasIni, optional: false)
@@ -429,7 +429,7 @@ struct GameDataPage: View {
             if let error {
                 Section("Import Failed") {
                     Text(error)
-                    ForEach(missing, id: \.self) { Text($0).monospaced() }
+                    ForEach(missing, id: \.self) { Text($0).font(.body.monospaced()) }
                 }
             }
         }
@@ -495,7 +495,7 @@ struct GameDataPage: View {
 }
 
 struct ReadyPage: View {
-    let setup: Setup
+    @ObservedObject var setup: Setup
 
     var body: some View {
         VStack(spacing: 24) {
@@ -503,7 +503,7 @@ struct ReadyPage: View {
             Text("The game data is set up. These game files of Morrowind.ini were not found and are left out:")
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 480)
-            ForEach(setup.missingFiles(), id: \.self) { Text($0).monospaced() }
+            ForEach(setup.missingFiles(), id: \.self) { Text($0).font(.body.monospaced()) }
             Button("Play") { setup.finished = true }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)

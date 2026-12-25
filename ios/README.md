@@ -20,7 +20,7 @@ GPLv3 (see [LICENSE](../LICENSE)); the dependencies come with their own licenses
   ```
 - Network access for the first build (it downloads about 0.8 GB of pinned dependency sources) and about 10 GB of
   disk space.
-- A device with iOS or iPadOS 18.0 or later. The app is made for the iPad; on the iPhone it runs in landscape only and
+- A device with iOS or iPadOS 16.3 or later (this fork; upstream needs 18.0). Aimed at the iPhone X, not tested on it yet. The app is made for the iPad; on the iPhone it runs in landscape only and
   the user interface is not adapted to the small screen.
 - For device builds: an Apple Developer team. The app uses the Increased Memory Limit capability; a free Personal
   Team is untested.

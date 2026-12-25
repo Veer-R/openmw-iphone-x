@@ -1,0 +1,20 @@
+Trigger and shoulder background on iOS 16
+
+The button.roundedtop/roundedbottom.horizontal.fill symbols need iOS 17:
+without them the buttons have no background. Falls back to rectangle.fill.
+
+Upstream: not submitted.
+
+diff -ru -x '*.orig' a/Sources/Melo-Controller/Buttons/ButtonView.swift b/Sources/Melo-Controller/Buttons/ButtonView.swift
+--- a/Sources/Melo-Controller/Buttons/ButtonView.swift	2026-12-25 11:08:56.592236500 +1100
++++ b/Sources/Melo-Controller/Buttons/ButtonView.swift	2026-12-25 11:08:56.892706400 +1100
+@@ -114,7 +114,8 @@
+         var converted = String(iconName.drop(while: { $0 != "." }).dropFirst())
+         converted = converted.replacingOccurrences(of: "rectangle", with: "button")
+         converted = converted.replacingOccurrences(of: ".fill", with: ".horizontal.fill")
+-        return converted
++        // the button.* symbols came with iOS 17
++        return UIImage(systemName: converted) != nil ? converted : "rectangle.fill"
+     }
+     
+     

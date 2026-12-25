@@ -40,7 +40,7 @@ die() { echo "error: $*" >&2; exit 1; }
 
 # ponytail: a change needs 'clean' of every dependency but moltenvk (own deployment target): LuaJIT, Boost and the CMake
 # configure caches do not follow it (upgrade path: MIN_IOS in the build stamps)
-MIN_IOS=18.0
+MIN_IOS=16.3
 JOBS=$(sysctl -n hw.ncpu)
 
 # Toolchain values for one target: SDK, SDK_PATH, TRIPLE, TARGET_DIR (build/<dep>/<target>).

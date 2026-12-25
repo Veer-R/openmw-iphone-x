@@ -6,7 +6,7 @@ set(CMAKE_SYSTEM_NAME iOS)
 # cache entries: CMake's Darwin platform creates them on the first run, which drops normal variables of the same name
 # under OpenMW's policy level (CMP0126 OLD) -> no -arch in a fresh build dir, full rebuild on the next configure
 set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "" FORCE)
-set(CMAKE_OSX_DEPLOYMENT_TARGET 18.0 CACHE STRING "" FORCE)
+set(CMAKE_OSX_DEPLOYMENT_TARGET 16.3 CACHE STRING "" FORCE)
 
 if(CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
     set(_ios_target simulator)
@@ -36,5 +36,6 @@ set(ENV{PKG_CONFIG_LIBDIR} "${_ios_pc_dirs}")
 set(ENV{PKG_CONFIG_PATH} "")
 
 # OSG's headers include <GL/gl.h>: Mesa's, also for try_compile checks (CheckOsgMultiview)
-set(CMAKE_C_FLAGS_INIT "-isystem ${_ios_deps}/mesa/${_ios_target}/install/include")
-set(CMAKE_CXX_FLAGS_INIT "-isystem ${_ios_deps}/mesa/${_ios_target}/install/include")
+# newer iOS APIs need an availability check: they would crash on iOS 16
+set(CMAKE_C_FLAGS_INIT "-Werror=unguarded-availability-new -isystem ${_ios_deps}/mesa/${_ios_target}/install/include")
+set(CMAKE_CXX_FLAGS_INIT "-Werror=unguarded-availability-new -isystem ${_ios_deps}/mesa/${_ios_target}/install/include")

@@ -508,6 +508,9 @@ void OMW::initIosPlatform()
         NSString* caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
         setenv("MESA_SHADER_CACHE_DIR", caches.fileSystemRepresentation, 0);
 
+        // chips without DXT textures (iPhone X): only used if Mesa's own fallback does not offer them either
+        setenv("OPENMW_DECOMPRESS_TEXTURES", "1", 0);
+
         // render scale: MetalFX scales the 3D world up
         MWRender::PingPongCanvas::setUpscaler(OMW::metalFxUpscale);
 

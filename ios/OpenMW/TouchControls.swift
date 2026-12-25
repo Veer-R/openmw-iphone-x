@@ -1,7 +1,7 @@
 // The touch controls: Melo-Controller's on-screen controller over SDL's game view. apps/openmw/ios/platform.mm decides
 // when they show and turns their presses into an SDL virtual game controller.
 
-import Observation
+import Combine
 import SwiftUI
 import UIKit
 @preconcurrency import MeloController
@@ -50,9 +50,10 @@ private final class TouchInput: Controller {
 }
 
 /// Melo's layout editor: offered while the game menu is the top screen (platform.mm), open while editing.
-@MainActor @Observable private final class EditState {
-    var editable = false
-    var editing = false
+// ObservableObject, not @Observable: iOS 16
+@MainActor private final class EditState: ObservableObject {
+    @Published var editable = false
+    @Published var editing = false
 }
 
 /// A UIKit button: SwiftUI's own controls are part of the hosting view, whose touches go on to the game.
@@ -73,7 +74,7 @@ private struct EditButton: UIViewRepresentable {
 
 private struct TouchControlsRoot: View {
     let input: TouchInput
-    let state: EditState
+    @ObservedObject var state: EditState
     /// how far the HUD elements below the left and right clusters reach above the bottom edge (points)
     let hud: (left: CGFloat, right: CGFloat)
 

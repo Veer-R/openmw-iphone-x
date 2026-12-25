@@ -1,7 +1,7 @@
 name: OpenMW-iOS
 options:
   deploymentTarget:
-    iOS: "18.0"
+    iOS: "16.3"
   createIntermediateGroups: true
 settings:
   base:
