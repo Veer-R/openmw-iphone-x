@@ -8,6 +8,10 @@ on:
         default: macos-26-intel
         type: choice
         options: [macos-26-intel, macos-26, xcode-27]
+      swift_only:
+        description: only the quick Swift check
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -28,6 +32,7 @@ jobs:
             ios/OpenMW/SetupAssistant.swift ios/OpenMW/TouchControls.swift
 
   ipa:
+    if: ${{ !inputs.swift_only }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 350
     steps:

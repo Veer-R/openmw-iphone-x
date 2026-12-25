@@ -380,13 +380,7 @@ struct GameDataPage: View {
             } header: {
                 Text("Game Files")
             } footer: {
-                Text(
-                    "Copy from Files… copies the game data from the Morrowind folder of your PC installation (Data "
-                        + "Files and Morrowind.ini) or from its Data Files folder: \(setup.deviceFolder), iCloud Drive, a "
-                        + "USB drive or a network share. " + steamFooter
-                        + "Or copy the contents of Data Files into the Data folder and Morrowind.ini into Config "
-                        + "yourself: Files app > \(setup.deviceFolder) > \(setup.appName), or the Finder on a Mac."
-                )
+                Text(copyHelp)
             }
             if let progress = setup.progress {
                 Section("Copying") {
@@ -446,6 +440,17 @@ struct GameDataPage: View {
         .onAppear(perform: check)
         // back from the Files app
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in check() }
+    }
+
+    /// In steps: as one expression it takes Xcode 26's compiler too long to type-check.
+    private var copyHelp: String {
+        var help = "Copy from Files… copies the game data from the Morrowind folder of your PC installation (Data Files "
+        help += "and Morrowind.ini) or from its Data Files folder: \(setup.deviceFolder), iCloud Drive, a USB drive or a "
+        help += "network share. "
+        help += steamFooter
+        help += "Or copy the contents of Data Files into the Data folder and Morrowind.ini into Config yourself: Files "
+        help += "app > \(setup.deviceFolder) > \(setup.appName), or the Finder on a Mac."
+        return help
     }
 
     private func row(_ name: String, found: Bool, optional: Bool) -> some View {
