@@ -25,7 +25,7 @@ mesa_build() {  # <simulator|device>
     # host tools: Python modules for Mesa's code generators, bison >= 3 (Homebrew keg)
     [ -x "$venv/bin/python3" ] || python3 -m venv "$venv"
     "$venv/bin/pip" install -q --disable-pip-version-check mako==1.4.3 PyYAML==6.0.3 packaging==26.3
-    bison="$(brew --prefix bison@3.8 2> /dev/null)/bin"
+    bison="${BISON_DIR:-$(brew --prefix bison@3.8 2> /dev/null)}/bin"
     [ -x "$bison/bison" ] || die "host tool missing: Homebrew bison@3.8"
     local path="$venv/bin:$bison:$PATH"
 

@@ -39,10 +39,25 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Host tools
+        timeout-minutes: 15
+        # not from Homebrew: it has no bottles for Intel on macOS 26 and would compile them and their dependencies
         run: |
-          brew install --quiet meson xcodegen pkgconf bison
-          xcodebuild -version; cmake --version | head -1; df -h . | tail -1
-          mkdir -p log
+          mkdir -p log; T="$RUNNER_TEMP/tools"; mkdir -p "$T"; cd "$T"
+          fetch() { curl -fsSL --retry 3 -o "$2" "$1"; echo "$3  $2" | shasum -a 256 -c -; }
+          fetch https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip xcodegen.zip \
+            85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+          unzip -q xcodegen.zip
+          fetch https://ftpmirror.gnu.org/bison/bison-3.8.2.tar.xz bison.tar.xz \
+            9bba0214ccf7f1079c5d59210045227bcf619519840ebfa80cd3849cff5a5bf2
+          tar -xf bison.tar.xz
+          (cd bison-3.8.2 && ./configure --prefix="$T/bison" --disable-nls && make -j "$(sysctl -n hw.ncpu)" \
+            && make install) > "$GITHUB_WORKSPACE/log/bison.log" 2>&1
+          python3 -m venv venv && venv/bin/pip install -q meson==1.13.1
+          mkdir bin && ln -s "$T/venv/bin/meson" bin/meson
+          echo "BISON_DIR=$T/bison" >> "$GITHUB_ENV"
+          printf '%s\n' "$T/xcodegen/bin" "$T/bin" >> "$GITHUB_PATH"
+          bison/bin/bison --version | head -1; bin/meson --version; xcodegen/bin/xcodegen --version
+          pkg-config --version; ninja --version; cmake --version | head -1; xcodebuild -version; df -h . | tail -1
 
       - name: Restore dependencies
         id: deps
