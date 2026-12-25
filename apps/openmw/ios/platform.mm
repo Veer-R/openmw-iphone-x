@@ -28,6 +28,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <ctime>
@@ -450,6 +451,8 @@ namespace
         // the Settings app may have changed them while the app was in the background
         CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication);
         sTapAction = readTapAction();
+        if (window != nullptr)
+            OMW::boxGameWindow(window);
         const LabelStyle style = readLabelStyle();
         if (sTouchJoystick != nullptr && (!wanted || style != sTouchStyle))
             hideTouchControls();
@@ -558,6 +561,40 @@ void OMW::initIosPlatform()
                                 object:nil
                                  queue:NSOperationQueue.mainQueue
                             usingBlock:^(NSNotification* notification) { updateInputDevices(notification.name); }];
+    }
+}
+
+void OMW::boxGameWindow(SDL_Window* window)
+{
+    @autoreleasepool
+    {
+        if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPhone)
+            return;
+        SDL_SysWMinfo info;
+        SDL_VERSION(&info.version);
+        if (!SDL_GetWindowWMInfo(window, &info))
+            return;
+        UIWindow* uiWindow = info.info.uikit.window;
+        const CGRect screen
+            = uiWindow.windowScene != nil ? uiWindow.windowScene.coordinateSpace.bounds : uiWindow.screen.bounds;
+        // the app is landscape only on iPhones, also while the screen still reports portrait
+        const CGFloat width = std::max(screen.size.width, screen.size.height);
+        const CGFloat height = std::min(screen.size.width, screen.size.height);
+
+        NSString* shape = stringPreference(CFSTR("PictureShape"));
+        CGFloat boxed = width;
+        if ([shape isEqualToString:@"4:3"])
+            boxed = height * 4 / 3;
+        else if (![shape isEqualToString:@"full"])
+            boxed = height * 16 / 9;
+        boxed = std::min(width, std::floor(boxed));
+        const CGRect frame = CGRectMake(std::floor((width - boxed) / 2), 0, boxed, height);
+        if (CGRectEqualToRect(uiWindow.frame, frame))
+            return;
+        // SDL lays its view out in the window and reports the new size to the engine
+        uiWindow.frame = frame;
+        [uiWindow layoutIfNeeded];
+        Log(Debug::Info) << "Picture " << boxed << "x" << height << " points of " << width << "x" << height;
     }
 }
 

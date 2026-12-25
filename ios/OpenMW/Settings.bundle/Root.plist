@@ -8,6 +8,36 @@
 			<key>Type</key>
 			<string>PSGroupSpecifier</string>
 			<key>Title</key>
+			<string>Display (iPhone)</string>
+			<key>FooterText</key>
+			<string>The shape of the game's picture. Narrower shapes have black bars at the sides and less stretching at the edges. Changes apply the next time the app starts or you switch back to it.</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSMultiValueSpecifier</string>
+			<key>Title</key>
+			<string>Picture Shape</string>
+			<key>Key</key>
+			<string>PictureShape</string>
+			<key>DefaultValue</key>
+			<string>16:9</string>
+			<key>Values</key>
+			<array>
+				<string>16:9</string>
+				<string>4:3</string>
+				<string>full</string>
+			</array>
+			<key>Titles</key>
+			<array>
+				<string>16:9</string>
+				<string>4:3 (classic)</string>
+				<string>Full screen</string>
+			</array>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
 			<string>Touch Controls</string>
 			<key>FooterText</key>
 			<string>The on-screen controls show while no keyboard, mouse or game controller is connected; the game's button hints use the same labels. In the game (not in menus), dragging outside the controls looks around and a tap does the chosen action. Changes apply the next time the app starts or you switch back to it.</string>

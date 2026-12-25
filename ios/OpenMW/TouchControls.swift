@@ -103,11 +103,8 @@ private struct TouchControlsRoot: View {
     }
 }
 
-/// Holds the controller over SDL's view controller's view: touches outside the controls go on to the game, all go to
-/// the layout editor while it is open. SDL replaces that view when it creates the GL context (its Metal view), which
-/// takes this view out of the window: it follows to the new one.
+/// Holds the controller: touches outside the controls go on to the game, all go to the layout editor while it is open.
 private final class TouchControlsView: UIView {
-    weak var gameWindow: UIWindow?
     var state: EditState?
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
@@ -117,25 +114,29 @@ private final class TouchControlsView: UIView {
         }
         return view === self || view === subviews.first ? nil : view
     }
+}
 
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        if window == nil {
-            DispatchQueue.main.async { [weak self] in self?.attach() }
-        }
-    }
+/// The controls' own window over the whole screen: the game's may be narrower (platform.mm's boxGameWindow). It never
+/// becomes the key window, the game's keeps the keyboard.
+private final class TouchControlsWindow: UIWindow {
+    override var canBecomeKey: Bool { false }
 
-    func attach() {
-        guard let gameView = gameWindow?.rootViewController?.view, superview !== gameView else { return }
-        frame = gameView.bounds
-        gameView.addSubview(self)
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let view = super.hitTest(point, with: event)
+        return view === self || view === rootViewController?.view ? nil : view
     }
 }
 
-@MainActor private var touchControls:
-    (host: UIHostingController<TouchControlsRoot>, view: TouchControlsView, state: EditState)?
+/// The system gestures as SDL's view controller has them with SDL_HINT_IOS_HIDE_HOME_INDICATOR "2".
+private final class TouchControlsViewController: UIViewController {
+    override var prefersStatusBarHidden: Bool { true }
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
+}
 
-/// Shows the controller over the game view of \a window (SDL's UIWindow) with the labels of \a style, its clusters
+@MainActor private var touchControls:
+    (window: UIWindow, state: EditState)?
+
+/// Shows the controller over the whole screen, above the game view of \a window (SDL's UIWindow) with the labels of \a style, its clusters
 /// above the HUD elements that reach \a hudLeft and \a hudRight points above the bottom edge; presses and stick
 /// positions go to \a button and \a stick. Called on the main thread.
 @MainActor @_cdecl("OMWShowTouchControls")
@@ -145,7 +146,7 @@ func showTouchControls(
 ) {
     hideTouchControls()
     let gameWindow = Unmanaged<UIWindow>.fromOpaque(window).takeUnretainedValue()
-    guard let viewController = gameWindow.rootViewController else { return }
+    guard let scene = gameWindow.windowScene else { return }
 
     let labels = labelStyles.indices.contains(Int(style)) ? labelStyles[Int(style)] : [:]
     VirtualControllerButton.iconOverrides = labels.mapValues { $0.icon }
@@ -166,11 +167,16 @@ func showTouchControls(
     host.view.frame = view.bounds
     host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     view.addSubview(host.view)
-    view.gameWindow = gameWindow
+    let viewController = TouchControlsViewController()
+    viewController.view = view
     viewController.addChild(host)
-    view.attach()
     host.didMove(toParent: viewController)
-    touchControls = (host, view, state)
+    let window = TouchControlsWindow(windowScene: scene)
+    window.windowLevel = gameWindow.windowLevel + 1
+    window.backgroundColor = .clear
+    window.rootViewController = viewController
+    window.isHidden = false
+    touchControls = (window, state)
 }
 
 /// Shows the layout editor's button (the game menu is the top screen) or hides it.
@@ -183,8 +189,7 @@ func setTouchControlsEditable(_ editable: Bool) {
 func hideTouchControls() {
     guard let controls = touchControls else { return }
     touchControls = nil
-    controls.view.gameWindow = nil
-    controls.host.willMove(toParent: nil)
-    controls.view.removeFromSuperview()
-    controls.host.removeFromParent()
+    controls.window.isHidden = true
+    controls.window.rootViewController = nil
+    controls.window.windowScene = nil
 }

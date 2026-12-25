@@ -1,5 +1,12 @@
 #include "engine.hpp"
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#if TARGET_OS_IOS
+#include "ios/platform.hpp"
+#endif
+#endif
+
 #include <cerrno>
 #include <chrono>
 #include <future>
@@ -614,6 +621,10 @@ void OMW::Engine::createWindow()
                 }
             }
         }
+
+#if defined(__APPLE__) && TARGET_OS_IOS
+        OMW::boxGameWindow(mWindow);
+#endif
 
         // Since we use physical resolution internally, we have to create the window with scaled resolution,
         // but we can't get the scale before the window exists, so instead we have to resize aftewards.
